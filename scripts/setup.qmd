@@ -1,0 +1,214 @@
+---
+title: "Ebola Outbreak Analysis Setup"
+author: "Evah O"
+format: html #can change format to pdf or docx depending on needs.
+---
+
+# About this script
+
+**Purpose:** Ebola outbreak analysis  
+**Source:** [Tutorial 06](https://tutorials.appliedepi.org/app/tutorial06_en)
+
+It is strongly recommended to organize your work within an R Project so paths remain consistent across computers.
+
+## Project Setup
+
+```{r}
+# (Optional) Install renv for New Project
+#install.packages("renv") # run once
+
+# Initialize renv for New Project
+#renv::init() # run once per R project
+
+# Check status
+#renv::status()
+
+```
+
+## Install and Load Required Packages
+
+```{r}
+# Install pacman if needed
+install.packages("pacman")
+
+# Load packages with pacman::p_load
+pacman::p_load(
+  rio,            # import/export data
+  here,           # relative file paths
+  janitor,        # cleaning/tabulating
+  epikit,         # epidemiological tools
+  ggrepel,        # non-overlapping plot labels
+  ggExtra,        # extra ggplot2 features
+  scales,         # axis scaling/formatting
+  ggpubr,         # publication-ready plots
+  gghighlight,    # highlight plot data
+  RColorBrewer,   # color palettes
+  cowplot,        # plot arrangement
+  tidyverse,      # data management & visualization
+  usethis         # # Connect a local repo with GitHub #https://usethis.r-lib.org/reference/use_github.html
+)
+
+# Snapshot dependencies
+renv::snapshot() #run after installing new packages for project
+
+```
+
+## Data Folder Setup
+
+```{r}
+# Create a data folder if it doesn't exist
+# if (!dir.exists("data")) {
+#   dir.create("data")
+# }
+
+# Download course file (optional)
+# download.file(
+#   "https://fileserve.appliedepi.org/courses/tutorial_data/linelist.rds",
+#   "data/linelist.rds",
+#   mode = "wb"
+# )
+
+```
+
+## Import Data
+
+```{r}
+# Import linelist data
+linelist <- import(here("data", "linelist.rds"))
+
+# View dataset
+View(linelist)
+
+```
+
+# Plotting Examples
+
+Below are examples of using ggplot2 to visualize the linelist data.
+
+## Basic ggplot Setup
+
+```{r}
+ggplot(data = linelist)
+
+linelist %>%
+  ggplot()
+
+```
+
+## Mapping Columns to Aesthetics
+
+```{r}
+ggplot(data = linelist,
+       mapping = aes(x = age_years, y = ht_cm))
+
+```
+
+## Scatterplot of Age vs Weight
+
+```{r}
+ggplot(data = linelist, mapping = aes(x = age_years, y = wt_kg)) +
+  geom_point()
+
+```
+
+## Age Distribution by District
+
+```{r}
+ggplot(data = linelist, mapping = aes(x = district, y = age_years)) +
+  geom_point()
+
+```
+
+## Histogram of Age
+
+```{r}
+ggplot(data = linelist, mapping = aes(x = age)) +
+  geom_histogram()
+
+```
+
+## Recommended Vertical Coding Style
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = age_years,
+    y = ht_cm)) +
+  geom_point()
+
+```
+
+**Quiz:** What symbol is used to link layers together in a ggplot command?  
+**Answer:** The `+` symbol.
+
+## Static Aesthetic Assignments
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = age_years,
+    y = ht_cm)) +
+  geom_point(color = "orange")
+
+```
+
+## Dynamic Aesthetic Assignments
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = age_years,
+    y = ht_cm,
+    color = sex)) +
+  geom_point()
+
+```
+
+## Histogram with Fill by Sex
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = age_years,
+    fill = sex)) +
+  geom_histogram()
+
+```
+
+## Points and Shapes
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = age_years,
+    y = wt_kg,
+    shape = sex,
+    color = case_def)) +
+  geom_point(
+    size = 3,
+    alpha = 0.3)
+
+```
+
+## Shape 21 with Fill and Outline
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = age_years,
+    y = wt_kg,
+    fill = case_def)) +
+  geom_point(
+    shape = 21,
+    color = "black",
+    size = 3,
+    alpha = 0.3)
+
+```
+

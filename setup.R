@@ -41,7 +41,7 @@ pacman::p_load(
   RColorBrewer,   # color palettes
   cowplot,        # plot arrangement
   tidyverse, # for data management and visualization. Includes dplyr, ggplot2, & other data analysis & mngt packages.
-  usethis
+  usethis # Connect a local repo with GitHub #https://usethis.r-lib.org/reference/use_github.html
 )
 
 # Run renv:snapshot() for good measure to update your project dependencies renv.lock file. You only need to run snapshot() after you install and use new packages for your project. You can use renv::restore() to reload from your lockfile state. This make it easy to share your project.
