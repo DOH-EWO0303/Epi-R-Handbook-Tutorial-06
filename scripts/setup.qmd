@@ -9,6 +9,8 @@ format: html #can change format to pdf or docx depending on needs.
 **Purpose:** Ebola outbreak analysis  
 **Source:** [Tutorial 06](https://tutorials.appliedepi.org/app/tutorial06_en)
 
+My Repo: https://github.com/DOH-EWO0303/epi-r-handbook-tutorial-06
+
 It is strongly recommended to organize your work within an R Project so paths remain consistent across computers.
 
 ## Project Setup
@@ -45,11 +47,11 @@ pacman::p_load(
   RColorBrewer,   # color palettes
   cowplot,        # plot arrangement
   tidyverse,      # data management & visualization
-  usethis         # # Connect a local repo with GitHub #https://usethis.r-lib.org/reference/use_github.html
+  usethis         # Connect a local repo with GitHub #https://usethis.r-lib.org/reference/use_github.html
 )
 
 # Snapshot dependencies
-renv::snapshot() #run after installing new packages for project
+# renv::snapshot() #run after installing new packages for project
 
 ```
 
@@ -211,4 +213,472 @@ ggplot(
     alpha = 0.3)
 
 ```
+
+## Facets
+-Produces individual plots for each unique value in a column passed to the function facet_wrap()
+Note: facet_wrap() uses the same axes scales in all of the plots.This is the default setting
+
+```{r}
+# create facets by the column source (source of infection), using the facet_wrap() function
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram() +
+facet_wrap(~source)
+
+```
+
+## Free axes
+-Use the scales = argument with “free_y”, or “free_x”, or “free” (both x and y) to specify different axes scales for different plots
+**Caution:** Free axes are generally not recommended as they can mislead an audience not carefully checking the plots 
+
+```{r}
+# scales = argument with “free_y”
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram() +
+facet_wrap(
+  ~source,
+  scales = "free_y")
+
+```
+
+## Facet rows and columns
+Within the facet_wrap() function, you can also control the number of columns or rows of plots produced with ncol = and nrow =
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram() +
+facet_wrap(
+  ~hospital_clean,
+  ncol = 4)
+
+#  edit the above code, which facets the histogram by the column hospital_clean
+# 1. Add a “free_y” free y axis
+# 2. Have only 2 columns of plots
+# 3. Assign fill = to the column source of infection (tip: review the aesthetic mapping section above)
+
+#Solution
+
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram() +
+facet_wrap(
+  ~hospital_clean, scales = "free_y",
+  ncol = 2)
+
+```
+
+# Facet by two variables
+Note: The tilde “~” signifies the word “by”. This means that you actually facet by two columns by writing their names on either side of the ~.
+Putting a tildle within facet_wrap(), combines the levels of the two columns into facet titles appearing alphabetically or by factor level.
+
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram(mapping = aes(fill = source)) +
+facet_wrap(hospital_clean ~ sex)
+
+# Use the facet_grid() function to improve the layout
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram(mapping = aes(fill = source)) +
+facet_grid(hospital_clean ~ sex)
+
+```
+
+## Drop levels from facets
+-Drop unwanted levels from your facet plot by removing them in advance with filter() or drop_na(), functions
+-pipe this amended data straight into ggplot() rather than saving the changes as a new object for plotting
+**Caution**. A common pitfall when using faceting is to overload an observer with too many facets!
+
+```{r}
+# begin with the linelist
+linelist %>% 
+   drop_na(sex, hospital_clean) %>%  # drop rows with NA sex and hospital 
+
+# pipe filtered linelist into the ggplot() command
+# note: no data= argument needed
+ggplot(mapping = aes(x = date_onset, fill = source)) +
+geom_histogram() +
+facet_grid(hospital_clean ~ sex)
+
+```
+
+## Scales
+-Scale commands replace defaults for how aesthetics are displayed (i.e.Which colors or shapes to display, How date or proportions are written in axis labels, The min/max and frequency of axes breaks )
+-generic formula for commands: scale_aesthetic_method().
+
+```{r}
+#Examples
+scale_y_continuous()    #continuous y-axis
+scale_x_date()          #date x-axis
+scale_x_discrete()      #categorical x-axis
+scale_color_manual()    # color, manual assignment
+
+#2 ways to create continuous color gradient
+scale_fill_continuous() #fill, continuous
+scale_fill_gradient()   #fill, continuous
+
+```
+
+## Practice: adjusting scales
+
+```{r}
+# create a bar plot using geom_bar() 
+# creates bars (stacked bars) reflecting the number of rows per unique outcome, with the fill (internal bar color) by sex
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = outcome,
+    fill = sex)) +
+geom_bar()
+
+# Adjust the color and y-axis scales of the above plot with their respective scale functions by adding a + to the end of ggplot().
+# Adjust fill fill color of the bars manually with scale_fill_manual()
+#fill values come from the column sex (“m” and “f”).
+#Provide color assignments to the argument values =, wrapped within a vector created with c().
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = outcome,
+    fill = sex)) +
+geom_bar() +
+scale_fill_manual(    #scale_fill_manual adjusts the fill color of the bars manually    
+  values = c(
+   "m" = "violetred", 
+   "f" = "aquamarine"),
+   na.value = "green") #assigns a color to the NA values 
+
+# Edit the code to change the color for “m” to “dodgerblue” and “f” to “tomato” 
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = outcome,
+    fill = sex)) +
+geom_bar() +
+scale_fill_manual(        
+  values = c(
+   "m" = "dodgerblue", 
+   "f" = "tomato"),
+   na.value = "grey")
+```
+
+## Built-in color palettes
+-available in the package {viridis}
+
+```{r}
+# use scale_fill_brewer() to access palettes for the fill instead of manually specifying colors
+# Within scale_fill_brewer() provide an abbreviations to the palette = argument
+# Note: DOH Color Palette: https://github.com/DOH-EPI-Coders/RHINO-Package/blob/main/R/STYLE.R
+
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = outcome,
+    fill = sex)) +
+geom_bar() +
+scale_fill_brewer(palette = "Pastel2",
+                  na.value = "grey")
+```
+
+## color-blind friendly palette
+
+```{r}
+# comes in discrete and continuous forms scale_fill_viridis_d() and scale_fill_viridis_c()
+# discrete form
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = outcome,
+    fill = sex)) +
+geom_bar() +
+scale_fill_viridis_d(na.value = "grey")
+
+#continuous viridis palette
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = age_years,
+    y = wt_kg,
+    color = temp)) +
+geom_point() + scale_color_viridis_c(na.value = "grey")
+
+```
+
+# Adjusting y-axis
+
+```{r}
+# Add scale_y_continuous() to adjust the y-axis breaks using the {base} function seq() to define a numeric sequence
+# The function seq() accepts a from =, to =, and by = values
+seq(from = 0, to = 400, by = 25)
+
+#Result is a vector:  0  25  50  75 100 125 150 175 200 225 250 275 300 325 350 375 400
+#supply the above vector to the argument breaks = in the scale_y_continuous function to achieve breaks
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = outcome,
+    fill = sex)) +
+geom_bar() +
+scale_fill_viridis_d(na.value = "grey") +
+scale_y_continuous(breaks = seq(from = 0,
+                                to = 400,
+                                by = 25))
+```
+
+# Starting scales at 0
+Note: {ggplot2} expands the y-axis beyond the data, with a gap between the values and the axis at the bottom.
+Fix this within a scales command by using the expand = argument.
+
+```{r}
+# Add expand = c(0,0) in the scales_y_continuous() function.
+ggplot(
+  data = linelist,
+  mapping = aes(
+    x = outcome,
+    fill = sex)) +
+geom_bar() +
+scale_fill_viridis_d(na.value = "grey") +
+scale_y_continuous(breaks = seq(from = 0,
+                                to = 400,
+                                by = 25),
+                   expand = c(0,0)) +
+  scale_x_discrete(expand = c(0, 0))
+```
+
+## Date axis labels
+-default scale for date axis labels varies by the range of the data
+
+```{r}
+# example plot with a wide range of data 
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram()
+
+# Adjustment of above date axis can be done with scale_x_date()
+# first, supply the date_breaks = argument with values like “1 week”, “2 weeks”, or “3 months”.
+# Setting the date axis breaks in this plot to appear every 2 weeks
+# Note: labels in the plot now appear in a default format: YYYY-MM-DD. 
+x = ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram() + scale_x_date(date_breaks = "2 weeks")
+
+```
+
+## Date axis labels: Specify exactly how the dates are displayed in one of two ways;
+1. Specify the display format with date_labels = using “strptime” syntax
+2. Use the label_date_short() for quick automated and efficient date labels
+
+```{r}
+# Using “strptime” syntax
+# uses abbreviations within a quotes string to organize the date elements for display.
+   # %d for day of the month, 
+   # %b for 3-letter abbreviation of the month
+   # %B for full month name
+   # %Y for 4-digit year
+# combine these within quote marksi.e. "%d %b %Y", to achieve the display DD MMM YYYY
+
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram() +
+scale_x_date(date_breaks = "2 weeks",
+             date_labels = "%d %b \n %Y" )
+
+```
+
+## Auto-efficient date labels
+-set the date label display using the {scales} package using the labels = argument, 
+```{r}
+ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset)) +
+geom_histogram() +
+scale_x_date(date_breaks = "2 weeks",
+             labels = scales::label_date_short() )# ensures only minimum necessary information is shown i.e. year is not repeated on each label
+```
+
+## Display percentages
+-store your data in decimal proportions, and then convert them to percents within the ggplot command with the function percent()
+-example: summarise the linelist data to arrive at the monthly case fatality ratio:
+```{r}
+# Create new data frame of monthly case fatality ratios
+CFR_data <- linelist %>% 
+  
+  # group the data by month
+  group_by(month = floor_date(date_outcome, "month")) %>% 
+  
+  # create new summary table with statistics for each month 
+  summarise(
+    cases  = n(),
+    deaths = sum(outcome == "Death", na.rm=T),
+    CFR    = deaths / cases)
+
+# Write labels = percent, and ggplot will use this function to convert the decimal proportions to percents (requires {scales} package to be installed and loaded)
+ggplot(
+  data = CFR_data,
+  mapping = aes(
+    x = month,
+    y = CFR)) +
+geom_line(
+  size = 2,
+  color = "brown") +
+scale_y_continuous(labels = percent)
+
+```
+
+## Plot labels
+-use labs() To adjust the “labels” of a plot (title, subtitle, axes titles, legend title, caption, etc.)
+
+```{r}
+# create a column with duration of hospitalization i.e. difference in days between hospitalization and outcome)
+linelist <- linelist %>% 
+  mutate(hosp_time = date_outcome - date_hospitalisation)
+
+# plot duration vs. age, with color by outcome
+ggplot(data = linelist) +
+geom_point(
+  mapping = aes(
+    x = age_years,
+    y = hosp_time,
+    color = outcome),    
+  alpha = 0.7) +
+scale_color_brewer(
+  palette = "Pastel2",
+  na.value = "grey") +
+ylim(c(0, 70)) +
+labs(
+  title = "Duration of admission",
+  subtitle = "All hospitals",
+  x = "Age (years)",
+  y = "Duration (days)", # ylim() sets the limits of the y-axis.can be applied for the x-axis.
+  caption = "Fictional Ebola data",
+  color = "Outcome"
+)
+```
+
+# Dynamic labels
+-embed code in str_glue() that updates with the data.
+-Anything wrapped in curly brackets ({__}) will be run as R code, producing labels which will update as the data is updated.
+
+```{r}
+# extract the current date with Sys.Date() (in the time zone of our computer) to add to the plot.
+str_glue("Data as of {Sys.Date()}") #Returns Data as of 2025-12-22
+# Note: str_glue() function can be placed directly in the labs() function in the ggplot
+
+# dynamic label that pulls the number 
+# The fmt_count() function from {epikit} returns nicely formatted counts and the corresponding percents.
+
+str_glue("{fmt_count(linelist, is.na(date_onset))} cases missing onset and not shown")
+```
+
+## Theme elements
+-Arenon-data design features (background, text size/color, etc)
+```{r}
+# Complete themes
+# Example: try the argument base_size = 16 inside the theme command to quickly adjust text size of ALL labels
+# create a column with duration of hospitalization
+linelist <- linelist %>% 
+  mutate(hosp_time = date_outcome - date_hospitalisation)
+
+# plot duration vs. age, with color by outcome
+ggplot(data = linelist) +
+geom_point(
+  mapping = aes(
+    x = age_years,
+    y = hosp_time,
+    color = outcome),    
+  alpha = 0.7) +
+scale_color_brewer(
+  palette = "Pastel2",
+  na.value = "grey") +
+ylim(c(0, 70)) +
+labs(
+  title = "Duration of admission",
+  subtitle = "All hospitals",
+  x = "Age (years)",
+  y = "Duration (days)",
+  caption = "Fictional Ebola data",
+  color = "Outcome"
+)+ theme_bw(base_size = 16)
+
+```
+
+## Use theme() to make micro-adjustments to the theme 
+- run theme_get() in your R window to get a list of all theme arguments in the console.
+
+```{r}
+# Use theme() to make micro-adjustments to the theme 
+ggplot(data = linelist) +
+geom_point(
+  mapping = aes(
+    x = age_years,
+    y = hosp_time,
+    color = outcome),    
+  alpha = 0.7) +
+scale_color_brewer(
+  palette = "Pastel2",
+  na.value = "grey") +
+ylim(c(0, 70)) +
+labs(
+  title = "Duration of admission",
+  subtitle = "All hospitals",
+  x = "Age (years)",
+  y = "Duration (days)",
+  caption = "Fictional Ebola data",
+  color = "Outcome"
+) +
+theme_classic(base_size = 16) +
+theme(
+  legend.position = "bottom",                # move legend to bottom
+  plot.title = element_text(color = "red",   # title color
+                            size = 20,       # title font size
+                            face = "bold"),  # title typeface
+  axis.title.y = element_text(angle = 0))    # rotate y axis title to be horizontal
+
+# Note: legend position can also be set more specifically with c(x,y) where x and y refer to the position along the x or y axis as a proportion of the total length (ie. bottom right is c(1,0))
+```
+
+## Practice
+
+```{r}
+practice_plot = ggplot(
+  data = linelist,
+  mapping = aes(x = date_onset,         # X-axis is date 
+                fill = sex)) +          # fill is sex
+geom_histogram(binwidth = 7) +          # plot a histogram with binwidth of 7 (= 1 week)
+scale_fill_brewer(palette = "Set2",      # pick a preset color palette
+                  na.value = "grey",
+                  labels = c("Female", "Male")) +   # Adjust labels to make them clearer  
+scale_x_date(date_breaks = "3 months",     # fix overlapping date labels
+             expand = c(0,0)) +            # no white space around the plotted area
+scale_y_continuous(expand = c(0,0)) +      # no white space around the plotted area
+facet_wrap(~source,                        # wrap by source as we have already used color for sex
+           ncol = 1) +                     # one column as we are dealing with wide rather than tall plots
+labs(
+  title = "Cases by source of infection",
+  subtitle = str_glue(
+  "Weekly cases from {min(linelist$date_onset, na.rm = TRUE)}
+  to {max(linelist$date_onset, na.rm = TRUE)}"),  # use str_glue to extract information ot add to the plot
+  x = "Date of onset",
+  y = "Number of cases",
+  fill = "Sex"
+) +
+theme_light() +                            # pick a theme which allows the data to be clearly seen
+theme(legend.position = "bottom",          # move legend to bottom so there is more width for plotting
+      strip.background = element_rect(fill = "lightgrey",  # change colors of the facet strip elements
+                                      color = "darkgrey"), # to make this clearer to read
+      strip.text = element_text(color = "black")
+)
+```
+
 
